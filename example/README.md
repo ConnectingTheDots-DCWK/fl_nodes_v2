@@ -1,8 +1,8 @@
 # fl_nodes_v2 example
 
 A workflow editor demonstrating every feature of the package, and the only
-thing that exercises the editor end to end — the pre-commit hooks run this
-suite on any change to `lib/`, not just on changes here.
+thing that exercises the editor end to end — the pre-push hook and CI run
+this suite on any change to `lib/` (`tool/check.sh`), not just on changes here.
 
 ```sh
 fvm flutter run -d linux
