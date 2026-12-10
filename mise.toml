@@ -1,0 +1,7 @@
+# Tool pins, the one place each version is written; hooks and CI read this file.
+# `mise trust && mise install` once per clone. The Flutter SDK is not here: it
+# is pinned in .fvmrc and run as `fvm flutter` / `fvm dart`.
+[tools]
+# Secret scan run by the pre-commit hook and, through secrets.yml, in CI.
+"aqua:trufflesecurity/trufflehog" = "3.100.1"
+"aqua:pre-commit/pre-commit" = "4.7.0"
