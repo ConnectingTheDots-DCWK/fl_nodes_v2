@@ -28,7 +28,7 @@ repos:
         args: ['--maxkb=1024']   # more than this is a decision: LFS or a download step
 
   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
-    rev: v0.1.2   # keep current with `pre-commit autoupdate`
+    rev: v0.1.3   # keep current with `pre-commit autoupdate`
     hooks:
       - id: ctd-commit-msg
       - id: ctd-branch-name
