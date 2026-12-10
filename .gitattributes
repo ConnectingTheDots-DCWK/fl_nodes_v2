@@ -1,0 +1,31 @@
+# Line endings: LF everywhere, so checkouts on Windows match CI. Files whose
+# bytes another program compares or hashes are '-text' (never converted).
+* text=auto eol=lf
+
+# Scripts break on CRLF (the shebang) and must stay LF on Windows checkouts.
+*.sh text eol=lf
+*.bash text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Windows-native scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets, listed explicitly so they are never converted or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.woff2 binary
+
+# Byte-compared files (fixtures, frozen legal documents): uncomment and adapt.
+# tests/fixtures/** -text
+# Generated files stay out of review diffs.
+# **/*.g.dart linguist-generated
+# LFS tracks media under specific paths only, never a bare '*.png'; say why here.
+# assets/video/**/*.mp4 filter=lfs diff=lfs merge=lfs -text

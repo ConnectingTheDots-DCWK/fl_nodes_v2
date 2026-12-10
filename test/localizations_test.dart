@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -392,7 +394,7 @@ void main() {
       ),
     );
 
-    showGroupNameEditor(context, initialValue: 'Gate');
+    unawaited(showGroupNameEditor(context, initialValue: 'Gate'));
     await tester.pumpAndSettle();
     expect(find.text('[Group name]'), findsOneWidget);
     expect(find.text('[Rename]'), findsOneWidget);
@@ -404,14 +406,16 @@ void main() {
     await tester.tap(find.text('[Cancel]'));
     await tester.pumpAndSettle();
 
-    showConnectionLabelEditor(context, initialValue: null);
+    unawaited(showConnectionLabelEditor(context, initialValue: null));
     await tester.pumpAndSettle();
     expect(find.text('[Link label]'), findsOneWidget);
     expect(find.text('[Save]'), findsOneWidget);
     await tester.tap(find.text('[Cancel]'));
     await tester.pumpAndSettle();
 
-    showNodeDescription(context, description: 'Prose.', title: 'Mine');
+    unawaited(
+      showNodeDescription(context, description: 'Prose.', title: 'Mine'),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Mine'), findsOneWidget, reason: 'a title given wins');
     expect(find.text('[Close]'), findsOneWidget);
