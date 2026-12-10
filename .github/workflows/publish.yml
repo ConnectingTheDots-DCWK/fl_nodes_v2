@@ -43,12 +43,13 @@ concurrency:
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' && inputs.createRelease
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write # the tag and the release
       actions: write # dispatching the publish run on the tag
     steps:
-      - uses: actions/checkout@v7
+      # Keeps its credentials: this job pushes the tag.
+      - uses: actions/checkout@v7 # zizmor: ignore[artipacked]
 
       - name: Read the package's name and version
         id: package
@@ -101,7 +102,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' || !inputs.createRelease
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write # the OIDC token pub.dev accepts
@@ -113,6 +114,8 @@ jobs:
           exit 1
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Refuse a tag that is not the pubspec's version
         run: |
@@ -122,13 +125,13 @@ jobs:
             exit 1
           fi
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
 
       - name: Read the pinned Flutter version
         id: fvm
         run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ steps.fvm.outputs.version }}
           cache: true
