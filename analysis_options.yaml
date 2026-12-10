@@ -1,4 +1,30 @@
+# Template: analysis_options.yaml for a Flutter package or app.
+# Copy to <package>/analysis_options.yaml. Source of truth: rules/lang-dart.md
+# (Lints) and rules/lang-flutter.md; if this file and the rules disagree, the
+# rules win. Pure-Dart packages use analysis_options.pure.yaml instead.
+#
+# Needs `flutter_lints` in dev_dependencies.
+# Run as `dart analyze --fatal-infos lib test` (add bin, hook where present).
 include: package:flutter_lints/flutter.yaml
 
-# Additional information about this file can be found at
-# https://dart.dev/guides/language/analysis-options
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+    strict-inference: true
+
+linter:
+  rules:
+    unawaited_futures: true
+    # Published libraries only: uncomment for a package that goes to pub.dev.
+    # TODO(2026-12-10): turn on. This package is on pub.dev, but the lint
+    # reports 613 undocumented public members under lib/src, too many for the
+    # harness rollout; document them in their own PR, then uncomment.
+    # public_member_api_docs: true
+
+    # Perf lints, on for Flutter packages (rules/lang-dart.md). An override
+    # that turns one off must say why in a comment.
+    avoid_slow_async_io: true
+    use_decorated_box: true
+    use_colored_box: true
+    unnecessary_to_list_in_spreads: true
