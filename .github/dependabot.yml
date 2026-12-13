@@ -1,6 +1,9 @@
 # The workflows' actions, weekly and in one pull request, so a deprecation
 # (Node 20's, which this file arrived with) is a bump to review rather than a
-# warning in a run log.
+# warning in a run log. The prefix carries the whole commit convention head (it
+# ends in an emoji, so Dependabot adds no colon): "ci(deps): ⬆️ Bump ...".
+# pub is left out on purpose: this is a library, and raising its constraints
+# is a decision for a release, not a weekly bot.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,3 +15,5 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps): ⬆️"

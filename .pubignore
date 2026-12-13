@@ -15,3 +15,8 @@ example/.dart_tool/
 
 # Internal notes for whoever works on the package; the README is what pub.dev shows.
 CLAUDE.md
+
+# Contributor tooling (tool/check.sh, the hook wrapper, tool pins); nothing a
+# package consumer runs.
+mise.toml
+tool/

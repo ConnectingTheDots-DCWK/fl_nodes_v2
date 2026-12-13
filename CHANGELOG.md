@@ -10,13 +10,9 @@ change lives beside the code in `CLAUDE.md`; this file only says what changed.
 - `ConnectionDash.dashDot`, beside `.dashed` and `.dotted`: a dash, then a
   dot.
 - **`NodeEditor.connectionAppearanceRepaint`** (null): a `Listenable` that
-  repaints the wires when it notifies, so `connectionAppearance` can answer
-  from the host's own state — a running node, an unreachable branch — and be
-  asked again when it changes. Repaints only; nothing is rebuilt.
+  repaints the wires, so `connectionAppearance` can follow the host's state.
 - **`NodeEditor.portShape`** (null): a `PortShapeResolver` that gives one
-  port's handle a shape of its own, or null for the theme's by its kind — so
-  an input that takes several wires can look different from one that takes
-  a single wire. Asked at paint time; picking is unchanged.
+  port's handle a shape of its own, or null for the theme's by its kind.
 - `PortShape.square` and `PortShape.pill`, an upright capsule, beside
   `.circle`, `.triangle` and `.diamond`.
 

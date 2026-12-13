@@ -1,0 +1,10 @@
+# ConnectingTheDots action pinning: GitHub's own actions and our reusable workflows
+# on major tags, every other action on a full commit SHA (with a '# vX.Y.Z' comment).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "actions/*": ref-pin
+        "github/*": ref-pin
+        "ConnectingTheDots-DCWK/*": ref-pin
+        "*": hash-pin

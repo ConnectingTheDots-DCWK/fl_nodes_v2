@@ -1,0 +1,24 @@
+# Baseline for every ConnectingTheDots repository; add per-language sections below.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# Two trailing spaces are a hard break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{yml,yaml,json,jsonc,toml,csproj,props,targets,dart,js,mjs,cjs,ts,tsx,css,html}]
+indent_size = 2
+
+[Makefile]
+indent_style = tab
+
+# Windows scripts keep their native line endings.
+[*.{bat,cmd}]
+end_of_line = crlf

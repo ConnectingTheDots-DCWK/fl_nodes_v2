@@ -20,10 +20,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default; only the deploy job may write to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deploy at a time, and a push that lands while one is building supersedes
 # it — the older build would only be overwritten a minute later anyway.
@@ -33,15 +32,17 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Read the pinned Flutter version
         id: fvm
         run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ steps.fvm.outputs.version }}
           cache: true
@@ -52,9 +53,11 @@ jobs:
       # demo that is fine, and still faster than the JavaScript one.
       - name: Build the example for the web
         working-directory: example
+        env:
+          REPOSITORY: ${{ github.event.repository.name }}
         run: >-
           flutter build web --release --wasm
-          --base-href "/${{ github.event.repository.name }}/"
+          --base-href "/$REPOSITORY/"
 
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -63,7 +66,10 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write # the OIDC token Pages accepts
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
