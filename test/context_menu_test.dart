@@ -391,7 +391,7 @@ void main() {
         'Create',
       );
 
-      expect(labels(create.children), <String>['Alpha', 'Beta']);
+      expect(labels(create.children), <String>['Search', 'Alpha', 'Beta']);
     });
 
     test('Create groups by category once one is named', () {
@@ -413,7 +413,7 @@ void main() {
 
       expect(
         labels(create.children),
-        <String>['Loose', 'Data', 'Flow'],
+        <String>['Search', 'Loose', 'Data', 'Flow'],
         reason:
             'an uncategorised definition sits above the groups rather than '
             'under an "Other" heading nobody asked for',

@@ -53,6 +53,10 @@ class _Bracketed extends DefaultNodeEditorLocalizations {
   @override
   String get create => '[${super.create}]';
   @override
+  String get searchNodes => '[${super.searchNodes}]';
+  @override
+  String get noMatchingNodes => '[${super.noMatchingNodes}]';
+  @override
   String get addComment => '[${super.addComment}]';
   @override
   String get project => '[${super.project}]';

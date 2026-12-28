@@ -120,6 +120,7 @@ class NodeEditorMenus {
   const NodeEditorMenus({
     this.showProjectMenu = true,
     this.createOnDrop = false,
+    this.searchCreate = true,
     this.build,
     this.onError,
   });
@@ -137,6 +138,11 @@ class NodeEditorMenus {
   /// on the menu replaces `NodeEditor.onConnectionDropped`, which is not
   /// called — the two would otherwise both make a node out of one gesture.
   final bool createOnDrop;
+
+  /// Whether the Create menu opens with a field that finds a node type by
+  /// name across every category — a [NodeMenuEntry.search] at the head of
+  /// the right-click submenu and of the menu a dropped wire opens.
+  final bool searchCreate;
 
   /// Rewrites the entries just before they are shown.
   ///
@@ -465,7 +471,7 @@ class NodeEditorMenus {
           id: NodeMenuEntryId.create,
           label: words.create,
           icon: Icons.add,
-          children: create,
+          children: _searchable(request, create),
         ),
       // Its own entry rather than one more line inside Create, so a host that
       // does not want notes can drop it from `build` with a `where` instead of
@@ -492,10 +498,22 @@ class NodeEditorMenus {
   ///
   /// The drop-to-create path shows the same list but has to wire the new node
   /// up afterwards, and that is the only difference between the two.
+  ///
+  /// Headed by the search field when [searchCreate] is on.
   List<NodeMenuEntry> createEntriesFor(
     NodeMenuRequest request,
     void Function(String type) onCreate,
-  ) => _createEntries(request, onCreate);
+  ) => _searchable(request, _createEntries(request, onCreate));
+
+  List<NodeMenuEntry> _searchable(
+    NodeMenuRequest request,
+    List<NodeMenuEntry> create,
+  ) => searchCreate && create.isNotEmpty
+      ? <NodeMenuEntry>[
+          NodeMenuEntry.search(label: request.localizations.searchNodes),
+          ...create,
+        ]
+      : create;
 
   /// One entry per definition that has been given a [NodeDefinition.label],
   /// grouped by category when any of them names one.

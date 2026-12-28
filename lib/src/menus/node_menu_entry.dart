@@ -45,6 +45,9 @@ enum NodeMenuEntryId {
   open,
   save,
   newProject,
+
+  /// The field that filters the Create menu, from [NodeMenuEntry.search].
+  search,
 }
 
 /// One row of a context menu.
@@ -63,7 +66,27 @@ class NodeMenuEntry {
     this.onSelected,
     this.children = const <NodeMenuEntry>[],
     this.id,
-  }) : _separator = false;
+  }) : _separator = false,
+       _search = false;
+
+  /// A field at the top of its list that filters every choosable entry
+  /// beside it, however deep in a submenu, into one flat list as the user
+  /// types; [label] is its hint. Empty, it shows the list as it is.
+  ///
+  /// An entry rather than an option on the menu, so it is wherever a list
+  /// is: at the root of the menu a dropped wire opens, where it takes focus
+  /// at once, and at the head of the Create submenu, where it does not —
+  /// a submenu opened by hovering must not pull focus off its row. A host
+  /// that does not want it drops it with a `where` on
+  /// [NodeMenuEntryId.search].
+  const NodeMenuEntry.search({required this.label})
+    : icon = null,
+      shortcut = null,
+      onSelected = null,
+      children = const <NodeMenuEntry>[],
+      id = NodeMenuEntryId.search,
+      _separator = false,
+      _search = true;
 
   /// A rule between two groups of entries.
   ///
@@ -77,7 +100,8 @@ class NodeMenuEntry {
       onSelected = null,
       children = const <NodeMenuEntry>[],
       id = null,
-      _separator = true;
+      _separator = true,
+      _search = false;
 
   final String label;
   final IconData? icon;
@@ -99,13 +123,18 @@ class NodeMenuEntry {
   final NodeMenuEntryId? id;
 
   final bool _separator;
+  final bool _search;
 
   bool get isSeparator => _separator;
+
+  /// Whether this is a [NodeMenuEntry.search] field.
+  bool get isSearch => _search;
   bool get isSubmenu => children.isNotEmpty;
 
   /// A submenu is enabled when anything inside it is, however deep.
-  bool get isEnabled =>
-      isSubmenu ? children.any((child) => child.isEnabled) : onSelected != null;
+  bool get isEnabled => isSubmenu
+      ? children.any((child) => child.isEnabled)
+      : !_search && onSelected != null;
 
   NodeMenuEntry copyWith({
     String? label,
@@ -116,6 +145,8 @@ class NodeMenuEntry {
     NodeMenuEntryId? id,
   }) => _separator
       ? this
+      : _search
+      ? NodeMenuEntry.search(label: label ?? this.label)
       : NodeMenuEntry(
           label: label ?? this.label,
           icon: icon ?? this.icon,
@@ -146,6 +177,8 @@ class NodeMenuEntry {
   @override
   String toString() => _separator
       ? 'NodeMenuEntry.separator()'
+      : _search
+      ? 'NodeMenuEntry.search($label)'
       : 'NodeMenuEntry($label'
             '${isSubmenu ? ', ${children.length} children' : ''}'
             '${isEnabled ? '' : ', disabled'})';

@@ -17,12 +17,19 @@ change lives beside the code in `CLAUDE.md`; this file only says what changed.
   theme's.
 - `PortShape.square` and `PortShape.pill`, an upright capsule, beside
   `.circle`, `.triangle` and `.diamond`.
+- **A search field heads the Create menu** (`NodeEditorMenus.searchCreate`,
+  on): typing finds a node type by name across every category, and Enter
+  makes the first. `NodeMenuEntry.search` puts one at the head of any list.
+- `NodeEditorLocalizations.searchNodes` and `noMatchingNodes`, the field's
+  hint and its empty list.
 - **`ConnectionAppearance.arrows`** (null, drawn): false leaves a wire's
   direction markers off — by link type, or for any one wire — for a graph
   whose layout already says which way it runs.
 
 ### Fixed
 
+- A submenu opened by a touch tap no longer closes when something inside it
+  takes focus.
 - A wire now starts from the inner half of a handle on a node with
   `draggable: false`; only the half outside the card used to.
 

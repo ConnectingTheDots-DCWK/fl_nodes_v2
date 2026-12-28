@@ -139,8 +139,16 @@ class _NodeSubmenuButtonState extends State<NodeSubmenuButton> {
   void _toggle() {
     if (_controller.isOpen) {
       _controller.close();
-    } else {
+    } else if (_buttonFocus.hasPrimaryFocus) {
       _open();
+    } else {
+      // A touch press brings no focus the way a hover does, and focus left
+      // on another row of the parent closes this panel the moment anything
+      // inside it takes focus — a search field tapped into. So the press
+      // takes focus to the row first, and the focus delivers the panel, as
+      // it does for a hover.
+      _openOnFocus = true;
+      _buttonFocus.requestFocus();
     }
   }
 
