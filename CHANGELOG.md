@@ -21,6 +21,11 @@ change lives beside the code in `CLAUDE.md`; this file only says what changed.
   direction markers off — by link type, or for any one wire — for a graph
   whose layout already says which way it runs.
 
+### Fixed
+
+- A wire now starts from the inner half of a handle on a node with
+  `draggable: false`; only the half outside the card used to.
+
 ## 1.5.0
 
 The minimap takes the host's colours.

@@ -320,4 +320,76 @@ void main() {
       expect(find.byType(Text), findsNothing);
     });
   });
+
+  testWidgets('a wire starts from either half of a handle on a node that '
+      'does not move', (tester) async {
+    // Half of a handle on the border is inside the card. A card that could
+    // not be dragged registered no pan, so a press on that half reached
+    // nothing — the first drag from a family tree's card did nothing.
+    final controller = NodeEditorController(
+      graph: NodeGraph(
+        nodes: const <GraphNode>[
+          GraphNode(
+            id: 'a',
+            position: Offset(100, 100),
+            width: 180,
+            height: 64,
+            draggable: false,
+            ports: <NodePort>[
+              NodePort.output(id: 'out', side: PortSide.bottom),
+            ],
+          ),
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    final dropped = <PortRef>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NodeEditor(
+            controller: controller,
+            theme: NodeEditorTheme.dark(),
+            onConnectionDropped: (source, _) => dropped.add(source),
+            nodeBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xFF2A2E38)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final anchor =
+        tester.getTopLeft(find.byType(NodeEditor)) +
+        controller.camera.viewport.toScreen(
+          controller.layout.portPosition(const PortRef('a', 'out'))!,
+        );
+    // Either half of the handle, then the middle of the card.
+    for (final dy in <double>[-3, 3, -32]) {
+      final from = anchor + Offset(0, dy);
+      final gesture = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      for (var step = 1; step <= 3; step++) {
+        await gesture.moveTo(from + Offset(0, 40.0 * step));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    expect(dropped, const <PortRef>[PortRef('a', 'out'), PortRef('a', 'out')]);
+    expect(
+      controller.graph.nodes['a']!.position,
+      const Offset(100, 100),
+      reason: 'and the node still does not move',
+    );
+    expect(
+      controller.selection.nodeIds,
+      isEmpty,
+      reason: 'a pan on a node that does not move selects nothing, as before',
+    );
+  });
 }
