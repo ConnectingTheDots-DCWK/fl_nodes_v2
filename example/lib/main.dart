@@ -450,7 +450,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
       connectionAppearance: _wireLook,
       // A top-level function, so the editor is handed the same one each
       // build and the handles repaint only when the toggle flips.
-      portShape: _markManyInputs ? _inputShape : null,
+      portAppearance: _markManyInputs ? _inputLook : null,
     );
   }
 
@@ -823,9 +823,9 @@ class _StatusChip extends StatelessWidget {
 /// from one that takes a single wire before anything is dropped on it. Control
 /// inputs keep the theme's triangle: every one of them here takes several, and
 /// the shape is saying which way the flow runs.
-PortShape? _inputShape(GraphNode node, NodePort port) =>
+PortAppearance? _inputLook(GraphNode node, NodePort port) =>
     port.isInput && port.kind == PortKind.data && port.maxConnections != 1
-    ? PortShape.pill
+    ? const PortAppearance(shape: PortShape.pill)
     : null;
 
 ConnectionAppearance? _wireLook(

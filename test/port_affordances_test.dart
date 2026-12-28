@@ -80,7 +80,7 @@ void main() {
     });
   });
 
-  group('a shape per port', () {
+  group('a look per port', () {
     // One handle, large, in the middle of a 100-unit square, so a pixel
     // inside a square's corner and outside the circle tells the two apart.
     final theme = NodeEditorTheme.dark().copyWith(portRadius: 12);
@@ -92,7 +92,10 @@ void main() {
       ports: <NodePort>[NodePort.input(id: 'many', anchor: Offset(0.5, 0.5))],
     );
 
-    PortsPainter painter({PortShapeResolver? shapeOf}) => PortsPainter(
+    PortsPainter painter({
+      PortAppearanceResolver? appearanceOf,
+      PortRef? hovered,
+    }) => PortsPainter(
       nodes: const <GraphNode>[node],
       sizeOf: (_) => const Size(100, 100),
       connectedPorts: const <String, Set<String>>{
@@ -103,53 +106,102 @@ void main() {
       revision: 0,
       selectionRevision: 0,
       coversOf: (_) => const <Rect>[],
-      shapeOf: shapeOf,
+      hovered: hovered,
+      appearanceOf: appearanceOf,
     );
+
+    /// The pixel at [x], [y] as `0xAARRGGBB`.
+    Future<int> pixel(
+      WidgetTester tester,
+      PortsPainter painter, {
+      int x = 59,
+      int y = 59,
+    }) async {
+      final recorder = ui.PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(100, 100));
+      final picture = recorder.endRecording();
+      final argb = await tester.runAsync(() async {
+        final image = await picture.toImage(100, 100);
+        final bytes = await image.toByteData();
+        image.dispose();
+        final at = (y * 100 + x) * 4;
+        return bytes!.getUint8(at + 3) << 24 |
+            bytes.getUint8(at) << 16 |
+            bytes.getUint8(at + 1) << 8 |
+            bytes.getUint8(at + 2);
+      });
+      picture.dispose();
+      return argb!;
+    }
 
     /// The alpha of the pixel just inside the square's corner, at offsets of
     /// nine to ten from the anchor on both axes: past the circle of radius
     /// twelve, within the square of half-side ten and a half.
-    Future<int> cornerAlpha(WidgetTester tester, PortsPainter painter) async {
-      final recorder = ui.PictureRecorder();
-      painter.paint(Canvas(recorder), const Size(100, 100));
-      final picture = recorder.endRecording();
-      final alpha = await tester.runAsync(() async {
-        final image = await picture.toImage(100, 100);
-        final bytes = await image.toByteData();
-        image.dispose();
-        return bytes!.getUint8((59 * 100 + 59) * 4 + 3);
-      });
-      picture.dispose();
-      return alpha!;
-    }
+    Future<int> cornerAlpha(WidgetTester tester, PortsPainter painter) async =>
+        await pixel(tester, painter) >>> 24;
 
     testWidgets("the host's answer is what is drawn, and none is the theme's", (
       tester,
     ) async {
       final asked = <(String, String)>[];
       final square = painter(
-        shapeOf: (node, port) {
+        appearanceOf: (node, port) {
           asked.add((node.id, port.id));
-          return PortShape.square;
+          return const PortAppearance(shape: PortShape.square);
         },
       );
       expect(await cornerAlpha(tester, square), greaterThan(200));
       expect(asked, <(String, String)>[('n', 'many')]);
 
       expect(
-        await cornerAlpha(tester, painter(shapeOf: (_, _) => null)),
+        await cornerAlpha(tester, painter(appearanceOf: (_, _) => null)),
         0,
         reason: "null leaves the theme's dot for a data port",
       );
       expect(await cornerAlpha(tester, painter()), 0);
     });
 
-    test('a new resolver repaints the handles', () {
-      PortShape? square(GraphNode node, NodePort port) => PortShape.square;
-      final before = painter(shapeOf: square);
-      expect(painter(shapeOf: square).shouldRepaint(before), isFalse);
+    testWidgets("a radius and a colour are the handle's own", (tester) async {
+      // Twelve and a bit from the anchor: outside the theme's dot, inside
+      // one of sixteen.
+      final big = painter(
+        appearanceOf: (_, _) =>
+            const PortAppearance(radius: 16, color: Color(0xFF00FF00)),
+      );
+      expect(await pixel(tester, big), 0xFF00FF00);
+    });
+
+    testWidgets('a hidden handle is not drawn until a wire aims at it', (
+      tester,
+    ) async {
+      PortAppearance? hidden(GraphNode node, NodePort port) =>
+          PortAppearance.hidden;
+      expect(await pixel(tester, painter(), x: 50, y: 50), isNot(0));
       expect(
-        painter(shapeOf: (_, _) => PortShape.pill).shouldRepaint(before),
+        await pixel(tester, painter(appearanceOf: hidden), x: 50, y: 50),
+        0,
+      );
+      expect(
+        await pixel(
+          tester,
+          painter(appearanceOf: hidden, hovered: const PortRef('n', 'many')),
+          x: 50,
+          y: 50,
+        ),
+        theme.portHoverColor.toARGB32(),
+        reason: 'a drop target has to say where the wire will land',
+      );
+    });
+
+    test('a new resolver repaints the handles', () {
+      PortAppearance? square(GraphNode node, NodePort port) =>
+          const PortAppearance(shape: PortShape.square);
+      final before = painter(appearanceOf: square);
+      expect(painter(appearanceOf: square).shouldRepaint(before), isFalse);
+      expect(
+        painter(
+          appearanceOf: (_, _) => const PortAppearance(shape: PortShape.pill),
+        ).shouldRepaint(before),
         isTrue,
       );
     });
