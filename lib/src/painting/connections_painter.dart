@@ -84,14 +84,19 @@ class ConnectionsPainter extends CustomPainter {
       final connection = graph.connections[entry.key];
       if (connection == null) continue;
 
-      final stroke = connectionStroke(connection, graph, theme, appearance);
+      final (:stroke, arrows: marked) = connectionLook(
+        connection,
+        graph,
+        theme,
+        appearance,
+      );
       final priority = _priority(entry.key);
       if (priority == 0) {
         (normal[stroke] ??= Path()).addPath(
           _pathOf(geometry, stroke, drawDetail),
           Offset.zero,
         );
-        if (drawDetail) {
+        if (drawDetail && marked) {
           (arrows[stroke.color] ??= Path()).addPath(
             _arrowheads(geometry, connection),
             Offset.zero,
@@ -99,7 +104,7 @@ class ConnectionsPainter extends CustomPainter {
         }
       } else {
         highlighted.add(
-          _Layer(priority, entry.key, geometry, connection, stroke),
+          _Layer(priority, entry.key, geometry, connection, stroke, marked),
         );
       }
     }
@@ -129,7 +134,7 @@ class ConnectionsPainter extends CustomPainter {
         _pathOf(layer.geometry, layer.stroke, drawDetail),
         _strokePaint(color, width),
       );
-      if (drawDetail) {
+      if (drawDetail && layer.arrows) {
         canvas.drawPath(
           _arrowheads(layer.geometry, layer.connection),
           Paint()..color = color,
@@ -291,6 +296,7 @@ class _Layer {
     this.geometry,
     this.connection,
     this.stroke,
+    this.arrows,
   );
 
   final int priority;
@@ -298,4 +304,5 @@ class _Layer {
   final ConnectionGeometry geometry;
   final NodeConnection connection;
   final ConnectionStroke stroke;
+  final bool arrows;
 }

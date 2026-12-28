@@ -134,11 +134,11 @@ class EmphasisPainter extends CustomPainter {
     if (emphasis.connections.isEmpty) return;
     final drawDetail = scale >= ConnectionLabel.detailScaleThreshold;
     final curves = <ConnectionStroke, Path>{};
-    final arrows = <Color, Path>{};
+    final heads = <Color, Path>{};
 
     for (final entry in connections.entriesIn(visible)) {
       if (!emphasis.connections.containsKey(entry.key)) continue;
-      final own = connectionStroke(
+      final (stroke: own, :arrows) = connectionLook(
         entry.value.connection,
         graph,
         theme,
@@ -155,8 +155,8 @@ class EmphasisPainter extends CustomPainter {
         dash == null ? entry.value.path : entry.value.dashedPath(dash),
         Offset.zero,
       );
-      if (drawDetail) {
-        (arrows[color] ??= Path()).addPath(
+      if (drawDetail && arrows) {
+        (heads[color] ??= Path()).addPath(
           arrowheadsPath(entry.value.arrows, arrowheadSize(scale)),
           Offset.zero,
         );
@@ -166,7 +166,7 @@ class EmphasisPainter extends CustomPainter {
     curves.forEach((stroke, path) {
       canvas.drawPath(path, _strokePaint(stroke.color, stroke.width));
     });
-    arrows.forEach((color, path) {
+    heads.forEach((color, path) {
       canvas.drawPath(path, Paint()..color = color);
     });
   }

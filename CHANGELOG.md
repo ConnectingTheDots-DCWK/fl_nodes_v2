@@ -15,6 +15,9 @@ change lives beside the code in `CLAUDE.md`; this file only says what changed.
   port's handle a shape of its own, or null for the theme's by its kind.
 - `PortShape.square` and `PortShape.pill`, an upright capsule, beside
   `.circle`, `.triangle` and `.diamond`.
+- **`ConnectionAppearance.arrows`** (null, drawn): false leaves a wire's
+  direction markers off — by link type, or for any one wire — for a graph
+  whose layout already says which way it runs.
 
 ## 1.5.0
 

@@ -118,6 +118,13 @@ fl_nodes had this as a per-port `linkStyleBuilder`, and v2 forgot it.
   is drawn at the wider of the host's width and the theme's.
 - **The batch key is the stroke**, `(color, width, dash)`, so a graph that
   styles nothing is still one path.
+- **Arrows are the wire's, not the canvas's.** `ConnectionAppearance.arrows`
+  rides beside the stroke in `connectionLook`, never in it: a marker drawn or
+  not changes nothing about the line, so putting it in the batch key would
+  split one path into two for no reason. Both painters read it, and so does
+  the highlight layer — selecting a wire must not give it the arrows it was
+  refused. A theme-wide off switch was the alternative and lost: one graph
+  may hold wires that need their direction and wires that do not.
 - **Dashes are in scene units and cut once**, `ConnectionGeometry.dashedPath`,
   memoised on the geometry, which is replaced when the curve moves.
   Screen-space dashes would be re-cut on every zoom. Below the detail zoom a
