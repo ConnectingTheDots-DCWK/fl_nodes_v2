@@ -91,6 +91,11 @@ arena, past the slop, and under-zoomed.
 A port handle straddles its node's border, so **two different recognisers** see
 the two halves of one dot. Every entry point re-checks `_portAt` first:
 `_handleScaleStart`, `_handleNodeDragStart`, and the secondary-tap path.
+**Which is why every `NodeView` registers its pan**, a node with `draggable:
+false` included: it used to register none, and the inner half of its handles
+then reached nobody who would ask. `_handleNodeDragStart` stops after the
+port check for a node that does not move, so a pan on its body still selects
+nothing.
 
 **A drag parked against the edge scrolls the canvas**, for wires, nodes,
 groups and the marquee — `edgeScroll` on the widget, an `EdgeScrollConfig` in screen pixels.

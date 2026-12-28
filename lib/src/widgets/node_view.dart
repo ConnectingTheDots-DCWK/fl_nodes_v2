@@ -207,7 +207,8 @@ class _NodeViewState extends State<NodeView> {
       widget.onResizeStart!(details.globalPosition);
       return;
     }
-    if (!widget.node.draggable) return;
+    // Handed on whether or not the node moves: the editor asks first whether
+    // the press was on a handle, and the inner half of every handle is here.
     widget.onDragStart(details.globalPosition, _additivePressed);
   }
 
@@ -216,7 +217,6 @@ class _NodeViewState extends State<NodeView> {
       widget.onResizeUpdate?.call(details.globalPosition);
       return;
     }
-    if (!widget.node.draggable) return;
     widget.onDragUpdate(details.globalPosition);
   }
 
@@ -226,7 +226,6 @@ class _NodeViewState extends State<NodeView> {
       widget.onResizeEnd?.call();
       return;
     }
-    if (!widget.node.draggable) return;
     widget.onDragEnd();
   }
 
@@ -282,9 +281,10 @@ class _NodeViewState extends State<NodeView> {
     GraphNode node,
     NodeRenderState state,
   ) {
-    // The pan recogniser is registered whenever there is anything a pan
-    // could mean, and the handlers decide which from where the press landed.
-    final pans = node.draggable || _resizable;
+    // The pan recogniser is registered on every node, the ones that do not
+    // move included: half of each handle on the border is inside this box,
+    // and a press there is a wire. The handlers and the editor decide what a
+    // pan means from where it landed.
     final floor = node.minHeight;
     // A declared height is stretched to the floor outright, so the host's
     // body is built to the whole box and can fill it. A measured one is
@@ -328,10 +328,10 @@ class _NodeViewState extends State<NodeView> {
         onSecondaryTapUp: widget.onSecondaryTap == null
             ? null
             : (details) => widget.onSecondaryTap!(details.globalPosition),
-        onPanStart: pans ? _handlePanStart : null,
-        onPanUpdate: pans ? _handlePanUpdate : null,
-        onPanEnd: pans ? (_) => _handlePanEnd() : null,
-        onPanCancel: pans ? _handlePanEnd : null,
+        onPanStart: _handlePanStart,
+        onPanUpdate: _handlePanUpdate,
+        onPanEnd: (_) => _handlePanEnd(),
+        onPanCancel: _handlePanEnd,
         child: _resizable
             ? Stack(
                 children: <Widget>[

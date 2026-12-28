@@ -1215,6 +1215,9 @@ class NodeEditorState extends State<NodeEditor>
       _handlePortDragStart(port);
       return;
     }
+    // A node that does not move is not selected by a pan either, as it was
+    // not before every node handed its pans on for the sake of its handles.
+    if (!node.draggable) return;
 
     if (!_controller.selection.containsNode(node.id)) {
       if (additive) {
