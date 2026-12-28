@@ -1,12 +1,5 @@
 import 'dart:ui';
 
-import '../model/graph_node.dart';
-import '../model/node_port.dart';
-
-/// The shape one port's handle is drawn as, or null for the theme's choice
-/// for its kind. See `NodeEditor.portShape`.
-typedef PortShapeResolver = PortShape? Function(GraphNode node, NodePort port);
-
 /// Half the height of an equilateral triangle of unit circumradius.
 const double _sin60 = 0.8660254037844386;
 
@@ -17,7 +10,7 @@ const double _sin60 = 0.8660254037844386;
 /// router for every wire at once — so a host that wants its control pins to
 /// look like everything else says so once rather than reaching into a painter.
 /// A host that wants one port to differ from its kind — an input that takes
-/// several wires beside inputs that take one — answers `NodeEditor.portShape`
+/// several wires beside inputs that take one — answers `NodeEditor.portAppearance`
 /// for that port, and the theme decides the rest.
 ///
 /// **The shapes are the package's and the meaning is the host's.** Nothing

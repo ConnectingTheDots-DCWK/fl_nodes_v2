@@ -27,7 +27,7 @@ import '../painting/grid_painter.dart';
 import '../painting/grid_shader.dart';
 import '../painting/node_sketch.dart';
 import '../painting/overlay_painter.dart';
-import '../painting/port_shape.dart';
+import '../painting/port_appearance.dart';
 import '../painting/ports_painter.dart';
 import '../painting/sketch_cache.dart';
 import '../painting/sketch_painter.dart';
@@ -100,7 +100,7 @@ class NodeEditor extends StatefulWidget {
     this.onCanvasSecondaryTap,
     this.onPortSecondaryTap,
     this.portTooltip,
-    this.portShape,
+    this.portAppearance,
     this.connectionAppearance,
     this.connectionAppearanceRepaint,
     this.descriptionBuilder,
@@ -174,29 +174,36 @@ class NodeEditor extends StatefulWidget {
   /// alone.
   final String? Function(GraphNode node, NodePort port)? portTooltip;
 
-  /// The shape a port's handle is drawn as, or null for the theme's —
-  /// [NodeEditorTheme.controlPortShape] or [NodeEditorTheme.dataPortShape]
-  /// by its kind.
+  /// How a port's handle is drawn, or null for the theme's look for its
+  /// kind — [NodeEditorTheme.controlPortShape] or
+  /// [NodeEditorTheme.dataPortShape], at [NodeEditorTheme.portRadius] in the
+  /// port's own colour.
   ///
   /// For the ports a host wants told apart from others of their kind, where
   /// the kind cannot do it: a wire joins two ports of one kind, so a data
   /// input that takes several wires has to stay a data port and look like
-  /// something else. The usual answer reads the port's limit:
+  /// something else. The usual answer reads the port's limit, or the node's
+  /// type:
   ///
   /// ```dart
-  /// portShape: (node, port) =>
-  ///     port.isInput && port.maxConnections != 1 ? PortShape.pill : null,
+  /// portAppearance: (node, port) => switch (node.type) {
+  ///   'joint' => PortAppearance.hidden, // the body is the dot
+  ///   _ when port.isInput && port.maxConnections != 1 =>
+  ///     const PortAppearance(shape: PortShape.pill),
+  ///   _ => null,
+  /// },
   /// ```
   ///
   /// Asked at paint time, so the answer may follow from the graph — a limit
   /// the host derives from what is wired — and is never stored in the
   /// document. It decides only what is drawn: picking stays a radius about
-  /// the anchor, so every shape is grabbed the same way.
+  /// the anchor, so every handle is grabbed the same way, a hidden one
+  /// included.
   ///
   /// It is called for every handle on screen on every repaint, panning
   /// included, so keep it to a lookup. Pass the same function each build — a
   /// new closure repaints the handles, though it rebuilds nothing.
-  final PortShapeResolver? portShape;
+  final PortAppearanceResolver? portAppearance;
 
   /// How each wire is drawn — its colour, width and dash — or null for the
   /// theme's.
@@ -2266,7 +2273,7 @@ class NodeEditorState extends State<NodeEditor>
                         // included, so a dimmed card would otherwise keep a
                         // row of bright dots floating over the wash.
                         lifted: _controller.emphasis.lifted,
-                        shapeOf: widget.portShape,
+                        appearanceOf: widget.portAppearance,
                       ),
                       size: size,
                     ),

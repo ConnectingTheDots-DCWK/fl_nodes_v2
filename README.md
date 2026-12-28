@@ -240,19 +240,27 @@ can be told apart without tracing a wire. The default pairs a triangle with a
 dot; set both to `circle` for the row of identical dots this package drew
 before 0.5.0.
 
-`NodeEditor.portShape` overrides the theme for the ports you name — say, an
-input that takes several wires beside inputs that take one, which a kind
-cannot express because a wire joins two ports of the same kind. It is asked at
-paint time, so the answer can follow from the graph; null keeps the theme's:
+`NodeEditor.portAppearance` overrides the theme for the ports you name — say,
+an input that takes several wires beside inputs that take one, which a kind
+cannot express because a wire joins two ports of the same kind, or every
+port of one node type. A `PortAppearance` sets any of a `shape`, a `radius`
+and a `color`, and `PortAppearance.hidden` draws no handle at all, for a
+body that draws its own — a dot the wires meet at. It is asked at paint time,
+so the answer can follow from the graph; null keeps the theme's:
 
 ```dart
 // maxConnections is null (unlimited) unless a port sets it.
-portShape: (node, port) =>
-    port.isInput && port.maxConnections != 1 ? PortShape.pill : null,
+portAppearance: (node, port) => switch (node.type) {
+  'joint' => PortAppearance.hidden,
+  _ when port.isInput && port.maxConnections != 1 =>
+    const PortAppearance(shape: PortShape.pill),
+  _ => null,
+},
 ```
 
-The shape is only what is drawn: every handle is picked within the same
-radius, whatever it looks like.
+It is only what is drawn: every handle is picked within the same radius,
+whatever it looks like, and a hidden one shows itself while a dragged wire
+aims at it.
 
 `NodeEditor.portTooltip` labels the handle the pointer rests on. It is asked
 of the host rather than worked out here, because a `dataType` is a tag the

@@ -41,7 +41,7 @@ build, 1280x720: 13 ms of UI thread with 30 nodes in view, 66 ms with 72,
 `portMinScale`, where nothing is drawn, so the worst of it sat at the zooms a
 board is actually worked at. `port_lod_test.dart` holds a bound on it.
 
-**`NodeEditor.portShape` overrides the kind's shape per port, and it is a
+**`NodeEditor.portAppearance` overrides the kind's look per port, and it is a
 resolver rather than a field on `NodePort`** (ConnectingTheDots-DCWK/fl_nodes_v2#49). The ask was telling an
 input that takes several wires from one that takes one, which the kind cannot
 say — a wire joins two ports of one kind. A `shape` on `NodePort` would have
@@ -51,7 +51,21 @@ definition now builds, and an autosaving host rewrites files nobody touched. A r
 covers a limit the host derives from the graph, which a stored field could not.
 It is asked once per handle per paint, the hovered one included so a handle
 keeps its shape while aimed at, and `PortsPainter` repaints when the function's
-identity changes, as the wires do for `connectionAppearance`. The two shapes
+identity changes, as the wires do for `connectionAppearance`. It began as
+`portShape` and grew a radius, a colour and `visible` before it was
+released, from a host whose joint node — the point two parents' wires meet
+at — showed its two handles as overlapping rings on top of its own dot.
+
+- **A hidden handle is still picked**, against the rule under *Level of
+  detail* that what is not drawn is not hit: there the user cannot see that
+  anything is there, and here the host's body is what they see. It is drawn
+  while a wire aims at it, because the highlight is the only thing that says
+  where a drop will land.
+- **The border stays the theme's** at every radius, so a row of mixed sizes
+  reads as drawn with one pen.
+- **A larger radius is not in `coversOf`'s reach**, which stays the theme's
+  grown radius: a handle much bigger than the theme's, under a card painted
+  over its node, can show its rim past the clip. The two shapes
 added with it, `square` and `pill`, are sized by eye to the dot's area like
 the triangle, the pill a quarter taller than the dot at most so a mixed row
 still reads as one size.

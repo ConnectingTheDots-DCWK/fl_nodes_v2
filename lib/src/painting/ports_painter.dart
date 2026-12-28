@@ -5,9 +5,9 @@ import 'package:flutter/rendering.dart';
 import '../geometry/node_geometry.dart';
 import '../geometry/viewport_transform.dart';
 import '../model/graph_node.dart';
-import '../model/node_port.dart';
 import '../model/port_ref.dart';
 import '../theme/node_editor_theme.dart';
+import 'port_appearance.dart';
 import 'port_shape.dart';
 
 /// Draws every port handle on screen, in one pass.
@@ -40,7 +40,7 @@ class PortsPainter extends CustomPainter {
     this.hovered,
     this.highlighted,
     this.lifted,
-    this.shapeOf,
+    this.appearanceOf,
   });
 
   /// The nodes currently drawn, already culled by the editor.
@@ -86,18 +86,17 @@ class PortsPainter extends CustomPainter {
   /// it compares [connectedPorts].
   final Set<String>? lifted;
 
-  /// [NodeEditor.portShape]: the host's shape for a port, where it gives one.
-  final PortShapeResolver? shapeOf;
-
-  PortShape _shapeOf(GraphNode node, NodePort port) =>
-      shapeOf?.call(node, port) ?? theme.shapeOf(port.kind);
+  /// [NodeEditor.portAppearance]: the host's look for a port, where it gives
+  /// one.
+  final PortAppearanceResolver? appearanceOf;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (viewport.scale < theme.portMinScale) return;
 
-    final radius = theme.portRadius;
-    final border = radius * 0.34;
+    // The border is the theme's for every handle, whatever its size, so a
+    // row of mixed sizes still reads as drawn with one pen.
+    final border = theme.portRadius * 0.34;
     // Batched by colour, since a port may carry its own. Most graphs use one,
     // so this is a couple of paths for any number of handles.
     final batched = _Handles();
@@ -105,7 +104,7 @@ class PortsPainter extends CustomPainter {
     // clipped out of that card. Overlap is the exception, so the batch above
     // stays the whole picture on most frames.
     final covered = <(List<Rect>, _Handles)>[];
-    final active = <(Offset, PortShape, List<Rect>)>[];
+    final active = <(Offset, PortShape, double, List<Rect>)>[];
 
     final focus = lifted;
     for (final node in nodes) {
@@ -119,14 +118,21 @@ class PortsPainter extends CustomPainter {
       final nodeSize = sizeOf(node);
       final connected = connectedPorts[node.id];
       for (final port in node.ports) {
-        final centre = NodeGeometry.portPosition(node, port, nodeSize);
-        final base = port.color ?? theme.portColor;
-        final ref = PortRef(node.id, port.id);
         // Asked once per handle, for the hovered one too, so the handle
         // being aimed at keeps the shape it had a moment ago.
-        final shape = _shapeOf(node, port);
-        if (ref == hovered || ref == highlighted) {
-          active.add((centre, shape, covers));
+        final look = appearanceOf?.call(node, port);
+        final ref = PortRef(node.id, port.id);
+        final aimed = ref == hovered || ref == highlighted;
+        // A hidden handle stays hidden until it is aimed at: the host's body
+        // stands in for it, and the highlight is how a dragged wire says
+        // where it will land.
+        if (look?.visible == false && !aimed) continue;
+        final centre = NodeGeometry.portPosition(node, port, nodeSize);
+        final base = look?.color ?? port.color ?? theme.portColor;
+        final shape = look?.shape ?? theme.shapeOf(port.kind);
+        final radius = look?.radius ?? theme.portRadius;
+        if (aimed) {
+          active.add((centre, shape, radius, covers));
           continue;
         }
         final filled = connected?.contains(port.id) ?? false;
@@ -155,13 +161,12 @@ class PortsPainter extends CustomPainter {
 
     // Drawn last and larger, so the handle being aimed at reads on top of its
     // neighbours rather than under whichever node happens to paint later.
-    final grown = radius * 1.3;
-    for (final (centre, shape, covers) in active) {
+    for (final (centre, shape, radius, covers) in active) {
       _clippedOutOf(
         canvas,
         covers,
         () => canvas.drawPath(
-          shape.path(centre, grown),
+          shape.path(centre, radius * 1.3),
           Paint()..color = theme.portHoverColor,
         ),
       );
@@ -195,7 +200,7 @@ class PortsPainter extends CustomPainter {
       oldDelegate.selectionRevision != selectionRevision ||
       !identical(oldDelegate.connectedPorts, connectedPorts) ||
       !identical(oldDelegate.lifted, lifted) ||
-      !identical(oldDelegate.shapeOf, shapeOf);
+      !identical(oldDelegate.appearanceOf, appearanceOf);
 }
 
 /// Handle fills and outlines, merged into one path per colour.
