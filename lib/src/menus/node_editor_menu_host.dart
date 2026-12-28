@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../l10n/node_editor_localizations.dart';
 import 'node_menu_entry.dart';
 import 'node_submenu_button.dart';
 
@@ -147,6 +149,10 @@ double estimateCascadeWidth(List<NodeMenuEntry> entries, TextStyle style) {
   var deepest = 0.0;
   for (final entry in entries) {
     if (entry.isSeparator) continue;
+    if (entry.isSearch) {
+      if (MenuSearchField.width > panel) panel = MenuSearchField.width;
+      continue;
+    }
     var row = 24 + textWidth(entry.label);
     if (entry.icon != null) row += 36;
     if (entry.isSubmenu) {
@@ -173,6 +179,21 @@ List<Widget> buildMenuChildren(
   List<NodeMenuEntry> entries, {
   bool autofocusFirst = false,
 }) {
+  final search = entries.where((entry) => entry.isSearch).firstOrNull;
+  if (search != null) {
+    return <Widget>[
+      MenuSearchField(
+        hint: search.label,
+        entries: <NodeMenuEntry>[
+          for (final entry in entries)
+            if (!entry.isSearch) entry,
+        ],
+        // At the root the field is what the user came for: a dropped wire's
+        // menu is typed into at once. In a submenu it waits to be reached.
+        autofocus: autofocusFirst,
+      ),
+    ];
+  }
   final first = autofocusFirst
       ? entries.firstWhere(
           (entry) => !entry.isSeparator && !entry.isSubmenu && entry.isEnabled,
@@ -202,4 +223,153 @@ List<Widget> buildMenuChildren(
           child: Text(entry.label),
         ),
   ];
+}
+
+/// A [NodeMenuEntry.search] and the list it filters, as one panel's rows.
+///
+/// Empty, the rows are [entries] as they would have been. Typed into, they
+/// are every enabled entry under [entries], however deep, whose label holds
+/// every word typed — the ones that start with the first word first, each
+/// group in menu order — flat, so a type is found without knowing its
+/// category. Down moves to the first of them and Enter chooses it.
+@visibleForTesting
+class MenuSearchField extends StatefulWidget {
+  const MenuSearchField({
+    super.key,
+    required this.hint,
+    required this.entries,
+    this.autofocus = false,
+  });
+
+  /// The field's width, fixed so the panel does not change width as the
+  /// list under it shortens.
+  static const double width = 240;
+
+  final String hint;
+  final List<NodeMenuEntry> entries;
+  final bool autofocus;
+
+  /// The entries under [entries] that [query] finds, in the order shown.
+  static List<NodeMenuEntry> matches(
+    List<NodeMenuEntry> entries,
+    String query,
+  ) {
+    final words = query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return entries;
+    final leading = <NodeMenuEntry>[];
+    final rest = <NodeMenuEntry>[];
+    void walk(List<NodeMenuEntry> list) {
+      for (final entry in list) {
+        if (entry.isSeparator || entry.isSearch) continue;
+        if (entry.isSubmenu) {
+          walk(entry.children);
+          continue;
+        }
+        if (!entry.isEnabled) continue;
+        final label = entry.label.toLowerCase();
+        if (!words.every(label.contains)) continue;
+        (label.startsWith(words.first) ? leading : rest).add(entry);
+      }
+    }
+
+    walk(entries);
+    return <NodeMenuEntry>[...leading, ...rest];
+  }
+
+  @override
+  State<MenuSearchField> createState() => _MenuSearchFieldState();
+}
+
+class _MenuSearchFieldState extends State<MenuSearchField> {
+  final TextEditingController _query = TextEditingController();
+  final FocusNode _first = FocusNode(debugLabel: 'MenuSearchField.first');
+
+  @override
+  void dispose() {
+    _query.dispose();
+    _first.dispose();
+    super.dispose();
+  }
+
+  bool get _searching => _query.text.trim().isNotEmpty;
+
+  /// Enter chooses the first match the way a click would — through the
+  /// button, so the whole menu closes as it does for any choice.
+  void _chooseFirst() {
+    final context = _first.context;
+    if (!_searching || context == null) return;
+    Actions.maybeInvoke(context, const ActivateIntent());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final found = MenuSearchField.matches(widget.entries, _query.text);
+    final field = SizedBox(
+      width: MenuSearchField.width,
+      // The menu's arrow keys are bound nearer the field than the app's text
+      // ones, so without these Left and Right would walk the menu rather
+      // than the caret.
+      child: DefaultTextEditingShortcuts(
+        child: Focus(
+          // Down leaves the field for the row under it — the first match,
+          // or the first entry — where the menu's own arrow keys take over.
+          onKeyEvent: (node, event) {
+            if (event is! KeyDownEvent ||
+                event.logicalKey != LogicalKeyboardKey.arrowDown) {
+              return KeyEventResult.ignored;
+            }
+            FocusManager.instance.primaryFocus?.nextFocus();
+            return KeyEventResult.handled;
+          },
+          canRequestFocus: false,
+          skipTraversal: true,
+          child: TextField(
+            controller: _query,
+            autofocus: widget.autofocus,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _chooseFirst(),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: widget.hint,
+              prefixIcon: const Icon(Icons.search, size: 18),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!_searching) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[field, ...buildMenuChildren(widget.entries)],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        field,
+        if (found.isEmpty)
+          MenuItemButton(
+            child: Text(NodeEditorLocalizations.of(context).noMatchingNodes),
+          )
+        else
+          for (final (index, entry) in found.indexed)
+            MenuItemButton(
+              focusNode: index == 0 ? _first : null,
+              leadingIcon: entry.icon == null
+                  ? null
+                  : Icon(entry.icon, size: 18),
+              onPressed: entry.onSelected,
+              child: Text(entry.label),
+            ),
+      ],
+    );
+  }
 }

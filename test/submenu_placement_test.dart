@@ -217,12 +217,14 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(find.text('Group 0'), findsOneWidget, reason: 'right opens it');
+    // Right lands on the search field that heads Create; Down leaves it for
+    // the first row.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byWidget(FocusManager.instance.primaryFocus!.context!.widget),
-        matching: find.text('Group 1'),
+        matching: find.text('Group 0'),
       ),
       findsOneWidget,
       reason: 'and the keyboard is inside it',

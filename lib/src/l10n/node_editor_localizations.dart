@@ -90,6 +90,12 @@ abstract class NodeEditorLocalizations {
   /// The canvas menu: the submenu of node types.
   String get create;
 
+  /// The hint in the field that filters the Create menu by name.
+  String get searchNodes;
+
+  /// What that field's list says when nothing is called what was typed.
+  String get noMatchingNodes;
+
   String get addComment;
 
   /// The canvas menu: the submenu of undo, redo, open, save and new.
@@ -229,6 +235,10 @@ class DefaultNodeEditorLocalizations extends NodeEditorLocalizations {
   String get resetZoom => 'Reset zoom';
   @override
   String get create => 'Create';
+  @override
+  String get searchNodes => 'Search';
+  @override
+  String get noMatchingNodes => 'No match';
   @override
   String get addComment => 'Add comment';
   @override

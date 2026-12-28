@@ -30,6 +30,27 @@ until it opens — because panels deciding one by one zig-zagged: right, then
 left over the root when the third level was the wide one.
 `submenu_placement_test.dart`.
 
+**The Create menu's search field is an entry, `NodeMenuEntry.search`**, not
+an option on the host or a widget slot, so menus stay data: a host asserts
+on it, relabels it or drops it with a `where`, and it works the same at the
+root of a dropped wire's menu as at the head of the right-click submenu.
+`buildMenuChildren` hands a list that holds one to `MenuSearchField`, which
+draws the list as it was until something is typed and then every enabled
+leaf beneath it, flat. Three traps it paid for:
+
+- **The menu's arrow keys are bound nearer the field than the app's text
+  ones**, so the field re-establishes `DefaultTextEditingShortcuts` around
+  itself; without it Left walked out of the submenu instead of moving the
+  caret. Down is the one arrow the field gives away, to the next row.
+- **Focus leaving a row closes its parent's other submenus** — Material's
+  `MenuItemButton` does it — and a touch press brings the row no focus, so
+  a field tapped into closed the panel it was in. A press now opens a
+  submenu the way a hover does: focus to the row, and the focus delivers the
+  panel. A test that opens a submenu with a touch tap and then focuses
+  something inside it is testing this path, not a mouse user's.
+- **Enter chooses through the button**, `ActivateIntent` on the first
+  match's focus node, so the whole tree closes as it does for a click.
+
 A wire dropped on empty canvas with `createOnDrop` on **stays drawn until the
 Create menu closes**. Only the drag ends at the drop: `_pendingSource` and
 `_pendingTarget` go, `_pending` stays, and `_handleMenuClosed` — the host's

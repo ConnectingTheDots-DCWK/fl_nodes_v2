@@ -476,6 +476,14 @@ that one target over, so a host with its own menu keeps it and does not get two.
 Create ▸ at that point and wire up what it makes, in one undo step. It replaces
 `onConnectionDropped` rather than joining it.
 
+Create ▸ opens with a **search field** (`searchCreate`, on by default): typing
+lists every definition whose label holds each word typed, flat across the
+categories, and Enter makes the first. A dropped wire's menu puts the cursor in
+it at once; the right-click submenu waits until it is clicked or reached with
+the arrow keys. The field is an entry like any other, `NodeMenuEntry.search`
+with the id `NodeMenuEntryId.search`, so a `build` hook can drop it or head a
+list of its own with one.
+
 ### Localisation
 
 The words the editor draws — its menus, its three dialogs, the minimap's bar
