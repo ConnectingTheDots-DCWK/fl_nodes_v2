@@ -17,16 +17,18 @@ typedef ConnectionAppearanceResolver =
       NodePort to,
     );
 
-/// How one wire is drawn: its colour, its width and whether it is dashed.
+/// How one wire is drawn: its colour, its width, whether it is dashed and
+/// whether it carries direction arrows.
 ///
 /// Every field is optional and falls back on its own — [color] to the
 /// connection's own `color` and then to [NodeEditorTheme.connectionColor],
-/// [width] to [NodeEditorTheme.connectionWidth], and [dash] to a solid line.
+/// [width] to [NodeEditorTheme.connectionWidth], [dash] to a solid line and
+/// [arrows] to true.
 /// The hover and selection colours are still the theme's: a highlight is the
 /// editor saying something about the wire, not the host.
 @immutable
 class ConnectionAppearance {
-  const ConnectionAppearance({this.color, this.width, this.dash});
+  const ConnectionAppearance({this.color, this.width, this.dash, this.arrows});
 
   final Color? color;
 
@@ -35,15 +37,23 @@ class ConnectionAppearance {
 
   final ConnectionDash? dash;
 
+  /// Whether the direction markers spaced along the curve are drawn; null
+  /// draws them. False is for a wire whose direction its ends already say —
+  /// a tree read top to bottom, say — where a marker is only noise.
+  /// [NodeEditorTheme.connectionArrowSpacing] and
+  /// [NodeEditorTheme.connectionArrowMaxCount] still space the ones drawn.
+  final bool? arrows;
+
   @override
   bool operator ==(Object other) =>
       other is ConnectionAppearance &&
       other.color == color &&
       other.width == width &&
-      other.dash == dash;
+      other.dash == dash &&
+      other.arrows == arrows;
 
   @override
-  int get hashCode => Object.hash(color, width, dash);
+  int get hashCode => Object.hash(color, width, dash, arrows);
 }
 
 /// A dash pattern: alternating lengths drawn and skipped, in scene units.
@@ -120,10 +130,27 @@ class ConnectionDash {
 /// both had their say. Also the key the painters batch by, so it is a value.
 typedef ConnectionStroke = ({Color color, double width, ConnectionDash? dash});
 
+/// A wire's stroke and whether it carries its arrows: everything the
+/// resolver decides about it, asked once.
+///
+/// [arrows] is beside the stroke rather than in it, because the stroke is the
+/// key the curves are batched by and a marker drawn or not changes nothing
+/// about the line under it.
+typedef ConnectionLook = ({ConnectionStroke stroke, bool arrows});
+
 /// The one place a wire's stroke is decided, for [ConnectionsPainter] and for
 /// [EmphasisPainter]'s redraw above the scrim — or a lifted wire would change
 /// colour as the focus lands on it.
 ConnectionStroke connectionStroke(
+  NodeConnection connection,
+  NodeGraph graph,
+  NodeEditorTheme theme,
+  ConnectionAppearanceResolver? resolve,
+) => connectionLook(connection, graph, theme, resolve).stroke;
+
+/// [connectionStroke], and whether the wire's arrows are drawn: one question
+/// to the resolver for both, since it is asked for every wire on screen.
+ConnectionLook connectionLook(
   NodeConnection connection,
   NodeGraph graph,
   NodeEditorTheme theme,
@@ -140,8 +167,11 @@ ConnectionStroke connectionStroke(
     if (from != null && to != null) appearance = resolve(connection, from, to);
   }
   return (
-    color: appearance?.color ?? connection.color ?? theme.connectionColor,
-    width: appearance?.width ?? theme.connectionWidth,
-    dash: appearance?.dash,
+    stroke: (
+      color: appearance?.color ?? connection.color ?? theme.connectionColor,
+      width: appearance?.width ?? theme.connectionWidth,
+      dash: appearance?.dash,
+    ),
+    arrows: appearance?.arrows ?? true,
   );
 }

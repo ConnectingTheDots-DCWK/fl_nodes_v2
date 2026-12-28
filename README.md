@@ -356,7 +356,10 @@ neither behaves as though they did not exist.
 **Direction** is shown by markers spaced along the curve rather than by a head
 at the receiving port, each taking the curve's own slope.
 `NodeEditorTheme.connectionArrowSpacing` (140) is the gap aimed for, rounded to
-fit and clamped to `1..connectionArrowMaxCount` (4).
+fit and clamped to `1..connectionArrowMaxCount` (4). A wire whose direction
+its layout already says — a tree read top to bottom — can go without them:
+`ConnectionAppearance(arrows: false)` from `connectionAppearance`, for a link
+type or for any one wire.
 
 **Shape** is one choice for the whole canvas, `NodeEditorTheme.connectionStyle`:
 `curved` (the default) is a bezier leaving and arriving along the port normals;

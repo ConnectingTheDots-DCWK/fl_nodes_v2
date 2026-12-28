@@ -163,6 +163,72 @@ void main() {
     expect(layerOf<EmphasisPainter>(), paints..path(color: _number));
   });
 
+  testWidgets('a wire whose look turns its arrows off draws none, plain, '
+      'selected or lifted, and the wire beside it keeps its own', (
+    tester,
+  ) async {
+    final controller = NodeEditorController(
+      graph: NodeGraph(
+        nodes: <GraphNode>[
+          node('a', const Offset(60, 200)),
+          node('b', const Offset(400, 100)),
+          node('c', const Offset(400, 400)),
+        ],
+        connections: const <NodeConnection>[
+          NodeConnection(
+            id: 'c1',
+            from: PortRef('a', 'out'),
+            to: PortRef('b', 'in'),
+          ),
+          NodeConnection(
+            id: 'c2',
+            from: PortRef('a', 'out'),
+            to: PortRef('c', 'in'),
+          ),
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      harness(
+        controller,
+        appearance: (connection, from, to) => connection.id == 'c1'
+            ? const ConnectionAppearance(color: _number, arrows: false)
+            : const ConnectionAppearance(color: _text),
+      ),
+    );
+
+    // An arrowhead is the one filled path a wire paints. `something` scans
+    // every call, where `path` would compare only the next one.
+    PaintPattern head(Color color) => paints
+      ..something((method, arguments) {
+        if (method != #drawPath) return false;
+        final paint = arguments[1] as Paint;
+        return paint.style == PaintingStyle.fill &&
+            paint.color.toARGB32() == color.toARGB32();
+      });
+
+    expect(layerOf<ConnectionsPainter>(), head(_text));
+    expect(layerOf<ConnectionsPainter>(), isNot(head(_number)));
+
+    controller.selection.selectConnection('c1');
+    await tester.pump();
+    final theme = NodeEditorTheme.dark();
+    expect(
+      layerOf<ConnectionsPainter>(),
+      isNot(head(theme.selectedConnectionColor)),
+      reason: 'selecting a wire must not give it the arrows it was refused',
+    );
+
+    controller.emphasis.value = const GraphEmphasis(
+      nodes: <String, Color?>{'a': null, 'b': null, 'c': null},
+      connections: <String, Color?>{'c1': null, 'c2': null},
+    );
+    await tester.pump();
+    expect(layerOf<EmphasisPainter>(), head(_text));
+    expect(layerOf<EmphasisPainter>(), isNot(head(_number)));
+  });
+
   testWidgets('state the host keeps outside the graph repaints the wires, '
       'below the scrim and above it', (tester) async {
     final controller = wired();
